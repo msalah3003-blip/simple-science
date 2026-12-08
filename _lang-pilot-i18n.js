@@ -119,6 +119,22 @@
     return { action: 'prompt', lang: best.code };
   }
 
+
+  /* bootstrap: runs on every page that includes the script */
+  function boot() {
+    var mode = 'auto';
+    var meta = root.document.querySelector('meta[name="ow-lang-mode"]');
+    if (meta) mode = meta.getAttribute('content') || 'auto';
+    var r = run({ mode: mode });
+    if (r && (r.action === 'redirect-stored' || r.action === 'redirect-detected') && r.to) {
+      root.location.replace(r.to);
+    }
+  }
+  if (root.document) {
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
+
   var api = { pickLanguage: pickLanguage, isBot: isBot, alternates: alternates, pageLang: pageLang, run: run, STORE: STORE, OPTOUT: OPTOUT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.OW_I18N = api;
