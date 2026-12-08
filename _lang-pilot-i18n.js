@@ -95,7 +95,15 @@
     /* 1. explicit ?lang=xx wins and is remembered */
     var q = null;
     try { q = new URLSearchParams(doc.location.search).get('lang'); } catch (e) {}
-    if (q && alts[norm(q)]) { store(STORE, norm(q)); return { action: 'follow-param', lang: norm(q) }; }
+    if (q && alts[norm(q)]) {
+      store(STORE, norm(q));
+      try {
+        var u = new URL(doc.location.href);
+        u.searchParams.delete('lang');
+        doc.history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch (e) {}
+      return { action: 'follow-param', lang: norm(q) };
+    }
 
     /* 2. a stored choice is obeyed on every page of every property */
     var stored = norm(store(STORE));
