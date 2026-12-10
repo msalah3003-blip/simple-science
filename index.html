@@ -72,56 +72,7 @@
 </div></footer>
 
 
-<script>
-/* المقالات: newest posts read from the blog's own feed at load time.
-   The list already in the page is the fallback if the feed does not answer. */
-(function () {
-  var box = document.getElementById('feed-arts');
-  if (!box) return;
-  var blog = box.getAttribute('data-blog');
-  if (!blog) return;
-  var mode = box.getAttribute('data-mode') || 'arts';
-  var months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  var esc = function (s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  };
-  var iso = function (s) {
-    return s.replace(/[A-Za-z][A-Za-z0-9]*(?:[ .'\-][A-Za-z0-9]+)*/g, function (m) {
-      return '<bdi dir="ltr">' + m + '</bdi>';
-    });
-  };
-  var cb = 'owFeed' + Math.floor(Math.random() * 1e9);
-  var el = document.createElement('script');
-  var timer = setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 7000);
-  window[cb] = function (data) {
-    clearTimeout(timer);
-    if (el.parentNode) el.parentNode.removeChild(el);
-    try {
-      var entries = (data && data.feed && data.feed.entry) || [];
-      if (!entries.length) return;
-      var out = '';
-      for (var i = 0; i < entries.length && i < 10; i++) {
-        var e = entries[i], link = '', L = e.link || [];
-        for (var j = 0; j < L.length; j++) { if (L[j].rel === 'alternate') { link = L[j].href; break; } }
-        var title = e.title && e.title.$t;
-        if (!link || !title) continue;
-        var d = ((e.published && e.published.$t) || '').slice(0, 10).split('-');
-        var date = d.length === 3 ? (+d[2]) + ' ' + months[(+d[1]) - 1] + ' ' + d[0] : '';
-        if (mode === 'list') {
-          out += '<li><a href="' + link + '">' + iso(esc(title)) + '</a> <span class="note">' + date + '</span></li>';
-        } else {
-          out += '<a href="' + link + '" target="_blank" rel="noopener"><strong>' + iso(esc(title)) +
-                 '</strong><span>' + date + '</span></a>';
-        }
-      }
-      if (out) box.innerHTML = out;
-    } catch (err) { /* keep the fallback list */ }
-  };
-  el.src = 'https://' + blog + '.blogspot.com/feeds/posts/default?alt=json-in-script&max-results=10&callback=' + cb;
-  el.onerror = function () { clearTimeout(timer); if (el.parentNode) el.parentNode.removeChild(el); };
-  document.body.appendChild(el);
-})();
-</script>
+<script src="https://msalah3003-blip.github.io/feed.js?v=1" defer></script>
 <div id="ow-accounts" style="max-width:1000px;margin:28px auto 0;padding:18px;border-top:1px solid rgba(128,128,128,.32);text-align:center;font-size:15px;line-height:1.9;direction:rtl">
 <div style="font-weight:700;font-size:15px;opacity:.85">حساباتنا</div>
 <div style="margin-top:6px"><a href="https://www.youtube.com/channel/UCGavIILx-JwoBVChQlQ4MtA" rel="me" target="_blank">يوتيوب</a> · <a href="https://www.facebook.com/profile.php?id=1378264982046154" rel="me" target="_blank">فيسبوك</a></div>
