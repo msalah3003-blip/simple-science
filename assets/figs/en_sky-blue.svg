@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" font-family="system-ui,sans-serif">
+<rect width="720" height="300" fill="#f7fafb" stroke="#dbe4e8"/>
+<text x="40" y="52" text-anchor="start" font-size="24" font-weight="700" fill="#12333b">Rayleigh scattering numbers</text>
+<text x="40" y="110" text-anchor="start" font-size="34" font-weight="700" fill="#0b6b6b">450 nm</text>
+<text x="40" y="136" text-anchor="start" font-size="17" fill="#39545b">blue wavelength</text>
+<text x="40" y="184" text-anchor="start" font-size="34" font-weight="700" fill="#0b6b6b">700 nm</text>
+<text x="40" y="210" text-anchor="start" font-size="17" fill="#39545b">red wavelength</text>
+<text x="40" y="258" text-anchor="start" font-size="34" font-weight="700" fill="#0b6b6b">5.8x</text>
+<text x="40" y="284" text-anchor="start" font-size="17" fill="#39545b">blue scattering vs red</text>
+</svg>
