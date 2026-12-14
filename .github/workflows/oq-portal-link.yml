@@ -1,0 +1,78 @@
+name: oq portal link
+
+# One-off, 14 Dec: 11 articles failed the oq.4 gate on one thing only - the
+# standard counts a "home link" against the site root being measured
+# (msalah3003-blip.github.io), while these pages only link their own blog root
+# (/simple-science/). This adds one portal link inside the content container of each listed
+# page. Idempotent: a page that already carries it is skipped.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oq-portal-link
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add the portal link inside the content container
+        run: |
+          python3 - <<'PY'
+          import io
+          SNIP = '<p class="portal-link"><a href="https://msalah3003-blip.github.io/">كل الأقسام والمقالات على الموقع</a></p>\n'
+          FILES = [
+          "water-ice.html",
+          "snow-forms.html",
+          "how-planes-fly.html",
+          "earthquake-magnitude.html",
+          "radon-home.html",
+          "sound-in-water.html",
+          "why-two-tides-a-day.html",
+          "YgVClAplbgg.html",
+          "lWmpfaFpDwY.html",
+          "mhZEtDnXvSI.html",
+          "p1IuzXFHyAw.html",
+          ]
+          changed = []
+          for f in FILES:
+              try:
+                  s = io.open(f, encoding='utf-8').read()
+              except Exception as e:
+                  print('MISSING', f, e)
+                  continue
+              if 'class="portal-link"' in s:
+                  print('ALREADY', f)
+                  continue
+              if '</article>' in s:
+                  i = s.rfind('</article>')
+              elif '</main>' in s:
+                  i = s.rfind('</main>')
+              else:
+                  print('NOANCHOR', f)
+                  continue
+              io.open(f, 'w', encoding='utf-8').write(s[:i] + SNIP + s[i:])
+              changed.append(f)
+          print('changed %d of %d' % (len(changed), len(FILES)))
+          for f in changed:
+              print('  +', f)
+          PY
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "oq portal link"
+          git config user.email "oq@users.noreply.github.com"
+          if git diff --quiet; then echo "nothing changed"; exit 0; fi
+          git add -A
+          git commit -m "articles: one portal link inside the content container (oq.4 home link)"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main >/dev/null 2>&1 || true
+            if git push origin main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          echo "::error::push failed after 3 tries"; exit 1
