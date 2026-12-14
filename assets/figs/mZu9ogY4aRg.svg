@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<rect width="720" height="300" fill="#f7fafb" stroke="#dbe4e8"/>
+<text x="680" y="52" text-anchor="end" font-size="24" font-weight="700" fill="#12333b">سرعات الأرض</text>
+<text x="680" y="110" text-anchor="end" font-size="34" font-weight="700" fill="#0b6b6b">1670 كم/س</text>
+<text x="680" y="136" text-anchor="end" font-size="17" fill="#39545b">السرعة عند خط الاستواء</text>
+<text x="680" y="184" text-anchor="end" font-size="34" font-weight="700" fill="#0b6b6b">1428 كم/س</text>
+<text x="680" y="210" text-anchor="end" font-size="17" fill="#39545b">السرعة عند إسكندرية</text>
+<text x="680" y="258" text-anchor="end" font-size="34" font-weight="700" fill="#0b6b6b">29.8 كم/ث</text>
+<text x="680" y="284" text-anchor="end" font-size="17" fill="#39545b">السرعة المدارية حول الشمس</text>
+</svg>
