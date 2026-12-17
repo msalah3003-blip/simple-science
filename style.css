@@ -107,3 +107,14 @@ header .ow-emblem{display:none}
 .vcard.vert .vthumb{aspect-ratio:9/16}
 .vcard.vert .vthumb img{object-fit:cover}
 @media (max-width:520px){.vgrid{grid-template-columns:repeat(2,1fr);gap:12px}.vgrid .vbody h3{-webkit-line-clamp:3}.vgrid .vbody{padding:10px 11px 12px}}
+
+/* channel blocks */
+.ctastrip{background:rgba(53,194,193,.14);border-bottom:1px solid var(--line);font-size:14.5px}
+.ctastrip p{margin:0;padding:9px 0;text-align:center;color:var(--ink)}
+.ctastrip a{color:var(--accent2);font-weight:800;margin-inline-start:6px;border-bottom:1px solid var(--accent2)}
+.ctaend{margin:34px 0 10px;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.ctaend h2{margin:0 0 8px;font-size:22px;color:var(--ink)}
+.ctaend p{margin:0 0 14px;color:var(--muted)}
+.ctafoot{margin:16px 0 0;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.ctafoot p{margin:0 0 12px;color:var(--muted)}
+@media print{.ctastrip,.ctaend,.ctafoot{display:none!important}}
