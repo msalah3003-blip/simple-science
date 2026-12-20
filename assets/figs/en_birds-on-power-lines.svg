@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" font-family="system-ui,sans-serif">
+<rect width="720" height="300" fill="#f7fafb" stroke="#dbe4e8"/>
+<text x="40" y="52" text-anchor="start" font-size="24" font-weight="700" fill="#12333b">The bird on the wire, in numbers</text>
+<text x="40" y="106" text-anchor="start" font-size="32" font-weight="700" fill="#0b6b6b">1.4 mV</text>
+<text x="40" y="132" text-anchor="start" font-size="17" fill="#39545b">across the feet, 5 cm apart</text>
+<text x="40" y="180" text-anchor="start" font-size="32" font-weight="700" fill="#0b6b6b">1.4 µA</text>
+<text x="40" y="206" text-anchor="start" font-size="17" fill="#39545b">through the bird's body</text>
+<text x="40" y="254" text-anchor="start" font-size="32" font-weight="700" fill="#0b6b6b">1 mA</text>
+<text x="40" y="280" text-anchor="start" font-size="17" fill="#39545b">human perception threshold, 700x higher</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" font-family="system-ui,sans-serif">
+<rect width="720" height="300" fill="#f7fafb" stroke="#dbe4e8"/>
+<text x="680" y="52" text-anchor="end" font-size="24" font-weight="700" fill="#12333b">أرقام الطير على السلك</text>
+<text x="680" y="106" text-anchor="end" font-size="32" font-weight="700" fill="#0b6b6b">1.4 مللي فولت</text>
+<text x="680" y="132" text-anchor="end" font-size="17" fill="#39545b">الجهد بين رجليه، والمسافة بينهم 5 سم</text>
+<text x="680" y="180" text-anchor="end" font-size="32" font-weight="700" fill="#0b6b6b">1.4 ميكروأمبير</text>
+<text x="680" y="206" text-anchor="end" font-size="17" fill="#39545b">التيار اللي بيعدي في جسمه</text>
+<text x="680" y="254" text-anchor="end" font-size="32" font-weight="700" fill="#0b6b6b">1 مللي أمبير</text>
+<text x="680" y="280" text-anchor="end" font-size="17" fill="#39545b">حد الإحساس عند الإنسان، أي أقل 700 مرة</text>
+</svg>
