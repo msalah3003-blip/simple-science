@@ -1,0 +1,58 @@
+name: "headings: simple-science articles"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply heading fixes
+        run: |
+          python3 - <<'PYEOF'
+          import re
+
+          def read(p):
+              return open(p, encoding='utf-8').read()
+
+          TITLES = {
+              'YgVClAplbgg.html': '\u0646\u0627\u0633\u0627 \u0628\u062a\u062d\u062f\u0651\u062b \u0646\u0645\u0627\u0630\u062c \u0627\u0644\u0637\u0642\u0633 \u2014 \u0644\u064a\u0647 \u0627\u0644\u062a\u0648\u0642\u0639\u0627\u062a \u0628\u0642\u062a \u0623\u0628\u0639\u062f\u061f',
+              'lWmpfaFpDwY.html': '\u0647\u0644 \u062a\u0633\u0645\u0639 \u0627\u0646\u0641\u062c\u0627\u0631 \u0646\u062c\u0645 \u0641\u064a \u0627\u0644\u0641\u0636\u0627\u0621\u061f',
+              'mhZEtDnXvSI.html': '\u0627\u0644\u062d\u0627\u062c\u0632 \u0628\u064a\u0646 \u0627\u0644\u062f\u0645 \u0648\u0627\u0644\u0645\u062e: \u0627\u0644\u0628\u0648\u0627\u0628 \u0627\u0644\u0644\u064a \u0628\u064a\u062d\u0645\u064a \u0627\u0644\u0645\u062e \u0648\u0628\u064a\u062a\u0639\u0637\u0644 \u0641\u064a \u0627\u0644\u0632\u0647\u0627\u064a\u0645\u0631',
+              'p1IuzXFHyAw.html': '\u0623\u0642\u062f\u0645 \u0643\u0645\u0628\u064a\u0648\u062a\u0631 \u0641\u064a \u0627\u0644\u0639\u0627\u0644\u0645 \u0643\u0627\u0646 \u0641\u064a \u0627\u0644\u0628\u062d\u0631',
+          }
+
+          changed = []
+          for p, title in TITLES.items():
+              s = read(p)
+              if '<h1' in s.lower():
+                  print('skip (already has h1):', p)
+                  continue
+              m = re.search(r'<main[^>]*>', s, re.I)
+              if not m:
+                  print('no main:', p)
+                  continue
+              ins = '\n<h1 dir="rtl" style="font-size:1.55rem;line-height:1.5;margin:0 0 14px;font-weight:800">%s</h1>' % title
+              s = s[:m.end()] + ins + s[m.end():]
+              open(p, 'w', encoding='utf-8').write(s)
+              changed.append(p)
+
+          print('changed:', changed)
+
+          PYEOF
+      - name: Commit and push
+        run: |
+          git config user.name "estate-audit"
+          git config user.email "estate-audit@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "articles: add the article title as the h1"
+            git push
+          fi
