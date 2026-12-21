@@ -1,0 +1,48 @@
+name: indexnow
+
+# Submits every page that changes in a push to IndexNow (Bing, Yandex, Seznam,
+# Naver, Yep). The key file lives at the host root, served by the hub repo, so
+# this repo only needs to post the URLs.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.html'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Post changed pages to IndexNow
+        run: |
+          set -euo pipefail
+          KEY="5053207077a6c356fce67417163cd449"
+          HOST="msalah3003-blip.github.io"
+          URLS=""
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+            FILES=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- '*.html' || true)
+          else
+            FILES=$(git ls-files '*.html')
+          fi
+          for f in $FILES; do
+            case "$f" in
+              index.html) p="$(dirname "$f")"; [ "$p" = "." ] && p="" ;;
+              */index.html) p="$(dirname "$f")/" ;;
+              *) p="$f" ;;
+            esac
+            URLS="$URLS\nhttps://$HOST/simple-science/$p"
+          done
+          BODY=$(printf "{\"host\":\"%s\",\"key\":\"%s\",\"keyLocation\":\"https://%s/%s.txt\",\"urlList\":[%s]}" \
+            "$HOST" "$KEY" "$HOST" "$KEY" \
+            "$(printf "%b" "$URLS" | grep -v '^$' | sed 's/.*/"&"/' | paste -sd, -)")
+          echo "$BODY" | head -c 400; echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://api.indexnow.org/indexnow" \
+            -H 'Content-Type: application/json; charset=utf-8' -d "$BODY")
+          echo "IndexNow responded $code"
