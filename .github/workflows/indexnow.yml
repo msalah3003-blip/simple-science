@@ -1,8 +1,16 @@
 name: indexnow
 
-# Submits every page that changes in a push to IndexNow (Bing, Yandex, Seznam,
-# Naver, Yep). The key file lives at the host root, served by the hub repo, so
-# this repo only needs to post the URLs.
+# Submits the site's pages to IndexNow (Bing, Yandex, Seznam, Naver, Yep).
+# The key file lives at the host root, served by the hub repo, so this repo only
+# posts URLs. Fails loudly on anything other than 200/202, because IndexNow
+# rate-limits with 429 and a silent 429 looks exactly like success.
+#
+# What may be submitted is decided by this site's own sitemap.xml, never by a
+# file glob. The sitemap already encodes what the site has chosen not to index
+# (404 pages, ar/ alias pages, partials, page skeletons, anything listed in
+# .github/sitemap-skip.txt). Submitting outside it asks a crawler to fetch pages
+# the site deliberately keeps out. If a real page is missing from the sitemap,
+# that is a sitemap bug: fix the sitemap, not this file.
 on:
   push:
     branches: [main]
@@ -20,29 +28,89 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Post changed pages to IndexNow
+      - name: Post pages to IndexNow
         run: |
           set -euo pipefail
           KEY="5053207077a6c356fce67417163cd449"
           HOST="msalah3003-blip.github.io"
-          URLS=""
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
-            FILES=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- '*.html' || true)
-          else
-            FILES=$(git ls-files '*.html')
+          SITE="simple-science"
+          BASE="https://$HOST/$SITE"
+          LIMIT=100
+
+          # 1. The sitemap is the allowlist.
+          SM=$(curl -sfL --retry 3 --retry-delay 5 "$BASE/sitemap.xml" || true)
+          if [ -z "$SM" ]; then
+            echo "::error::could not read $BASE/sitemap.xml"; exit 1
           fi
+          if printf '%s' "$SM" | grep -q '<sitemapindex'; then
+            ALLOWED=""
+            for child in $(printf '%s' "$SM" | grep -oE '<loc>[^<]+</loc>' | sed -E 's#</?loc>##g' | head -n 20); do
+              ALLOWED="$ALLOWED$(curl -sfL --retry 3 --retry-delay 5 "$child" | grep -oE '<loc>[^<]+</loc>' | sed -E 's#</?loc>##g')"$'\n'
+            done
+          else
+            ALLOWED=$(printf '%s' "$SM" | grep -oE '<loc>[^<]+</loc>' | sed -E 's#</?loc>##g')
+          fi
+          ALLOWED=$(printf '%s\n' "$ALLOWED" | tr -d '\r' | sed 's/[[:space:]]*$//' | grep -v '^$' | sort -u || true)
+          if [ -z "$ALLOWED" ]; then
+            echo "::error::sitemap listed no URLs"; exit 1
+          fi
+          echo "sitemap lists $(printf '%s\n' "$ALLOWED" | grep -c . || true) URLs"
+
+          # 2. Which pages are candidates.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+            FILES=$(git diff --name-only --diff-filter=d "${{ github.event.before }}" "${{ github.sha }}" -- '*.html' || true)
+            MODE="push"
+          else
+            FILES=$(git ls-files '*.html' || true)
+            MODE="dispatch"
+          fi
+
+          # 3. Turn files into URLs, keep only what the sitemap allows.
+          URLS=""
+          SKIPPED=""
           for f in $FILES; do
             case "$f" in
-              index.html) p="$(dirname "$f")"; [ "$p" = "." ] && p="" ;;
+              index.html) p="" ;;
               */index.html) p="$(dirname "$f")/" ;;
               *) p="$f" ;;
             esac
-            URLS="$URLS\nhttps://$HOST/simple-science/$p"
+            u="$BASE/$p"
+            if printf '%s\n' "$ALLOWED" | grep -qxF "$u"; then
+              URLS="$URLS$u"$'\n'
+            else
+              SKIPPED="$SKIPPED$f "
+            fi
           done
-          BODY=$(printf "{\"host\":\"%s\",\"key\":\"%s\",\"keyLocation\":\"https://%s/%s.txt\",\"urlList\":[%s]}" \
-            "$HOST" "$KEY" "$HOST" "$KEY" \
-            "$(printf "%b" "$URLS" | grep -v '^$' | sed 's/.*/"&"/' | paste -sd, -)")
-          echo "$BODY" | head -c 400; echo
-          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://api.indexnow.org/indexnow" \
-            -H 'Content-Type: application/json; charset=utf-8' -d "$BODY")
-          echo "IndexNow responded $code"
+          if [ -n "$SKIPPED" ]; then
+            echo "::warning::not in sitemap, not submitted: $SKIPPED"
+          fi
+          if [ "$MODE" = "dispatch" ]; then
+            # The manual path submits the whole site, from the sitemap.
+            URLS="$ALLOWED"$'\n'
+          fi
+          URLS=$(printf '%s' "$URLS" | grep -v '^$' | sort -u || true)
+          TOTAL=$(printf '%s\n' "$URLS" | grep -c . || true)
+          if [ "$TOTAL" = "0" ]; then
+            echo "nothing to submit"; exit 0
+          fi
+          echo "submitting $TOTAL URLs ($MODE) in batches of $LIMIT"
+
+          # 4. Post in batches, and fail loudly on anything but 200/202.
+          #    One big push invites a 429, and a silent 429 looks like success.
+          rm -f /tmp/batch_*
+          echo "$URLS" | split -l "$LIMIT" - /tmp/batch_
+          n=0
+          for b in /tmp/batch_*; do
+            n=$((n+1))
+            [ "$n" -gt 1 ] && sleep 15
+            BODY=$(printf "{\"host\":\"%s\",\"key\":\"%s\",\"keyLocation\":\"https://%s/%s.txt\",\"urlList\":[%s]}" \
+              "$HOST" "$KEY" "$HOST" "$KEY" \
+              "$(sed 's/.*/"&"/' "$b" | paste -sd, -)")
+            code=$(curl -s -o /tmp/resp.txt -w '%{http_code}' -X POST "https://api.indexnow.org/indexnow" \
+              -H 'Content-Type: application/json; charset=utf-8' -d "$BODY")
+            echo "batch $n ($(grep -c . "$b" || true) URLs) responded $code"
+            if [ "$code" != "200" ] && [ "$code" != "202" ]; then
+              echo "::error::IndexNow rejected batch $n with $code"; cat /tmp/resp.txt; exit 1
+            fi
+          done
+          echo "done: $TOTAL URLs submitted in $n batch(es)"
