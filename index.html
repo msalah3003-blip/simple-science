@@ -76,7 +76,51 @@
 <section class="svc">
   <h2>خدمات</h2>
   <p class="lead">شغل معماري ومحتوى عربي، بنفس المعايير اللي في الموقع ده.</p>
-  <ul>
+  <div class="ow-find" role="search">
+<style>
+.ow-find{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 10px}
+.ow-find input{flex:1 1 240px;min-width:0;padding:10px 12px;border:1px solid #c9d3d0;border-radius:10px;font:inherit;background:#fff;color:#12211d}
+.ow-find input:focus{outline:2px solid #0b6b52;outline-offset:1px}
+.ow-find .ow-n{font:inherit;font-size:.92rem;color:#3c4a46;white-space:nowrap}
+.ow-hide{display:none !important}
+</style>
+<input id="ow-q" type="search" autocomplete="off" data-ow-scope="section.svc ul" placeholder="ابحث في هذه الصفحة" aria-label="ابحث في هذه الصفحة">
+<span class="ow-n" id="ow-n" aria-live="polite"></span>
+</div>
+<script>
+(function(){
+  function init(){
+  var box=document.getElementById('ow-q'), out=document.getElementById('ow-n');
+  if(!box||!out) return;
+  var c=document.querySelector(box.getAttribute('data-ow-scope')||'');
+  if(!c) return;
+  var items=[].slice.call(c.querySelectorAll('li')).filter(function(e){return e.querySelector('a')});
+  if(!items.length) return;
+  var total=items.length;
+  function norm(s){
+    return (s||'').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'')
+      .replace(/[\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A')
+      .replace(/\u0629/g,'\u0647').replace(/\u0640/g,'')
+      .replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}).toLowerCase();
+  }
+  var text=items.map(function(e){return norm(e.textContent)});
+  function apply(){
+    var q=norm(box.value.trim()), shown=0;
+    items.forEach(function(e,i){
+      var hit=!q||text[i].indexOf(q)>=0;
+      e.classList.toggle('ow-hide',!hit);
+      if(hit) shown++;
+    });
+    out.textContent=q?(shown+' من '+total):(total+' موضوع');
+  }
+  box.addEventListener('input',apply);
+  out.textContent=total+' موضوع';
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
+</script>
+<ul>
     <li><strong>رسومات معمارية</strong> — مخططات وواجهات ومساقط على <bdi dir="ltr">AutoCAD</bdi> و<bdi dir="ltr">Revit</bdi>، من الفكرة للورقة الجاهزة للتنفيذ.</li>
     <li><strong>كتابة عربية وترجمة</strong> — محتوى تقني وعلمي بالعربي، وترجمة من الإنجليزية وإليها.</li>
     <li><strong>مونتاج فيديو</strong> — قص وتنظيم وإخراج للقنوات والمنصات.</li>
