@@ -1,3 +1,7 @@
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
 name: site search tag
 
 on:
