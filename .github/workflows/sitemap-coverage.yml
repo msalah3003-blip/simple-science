@@ -1,3 +1,7 @@
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
 name: sitemap coverage
 
 # A page that exists on disk but is absent from sitemap.xml is an orphan: search
