@@ -1,0 +1,54 @@
+name: sitemap regen
+
+# 26 Dec (main): sitemap-coverage failed on 15 pages that were on disk and absent from sitemap.xml.
+# New pages land and nothing adds them, so the alarm keeps firing on a real gap. This regenerates the
+# sitemap from the files on every push that touches a page, and commits it back when it differs.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.html'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sitemap-regen
+  cancel-in-progress: false
+
+jobs:
+  regen:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Rebuild sitemap.xml from the pages on disk
+        run: python3 .github/gen_sitemap.py
+
+      - name: Commit when it changed
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- sitemap.xml; then
+            echo "sitemap.xml already current"
+            exit 0
+          fi
+          git config user.name "sitemap-regen"
+          git config user.email "sitemap-regen@users.noreply.github.com"
+          git add sitemap.xml
+          git commit -m "sitemap: rebuilt from the pages on disk (automated)"
+          for i in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            python3 .github/gen_sitemap.py
+            git add sitemap.xml
+            git commit -m "sitemap: rebuilt from the pages on disk (automated)" || true
+            sleep 2
+          done
+          echo "::error::could not push the regenerated sitemap"
+          exit 1
