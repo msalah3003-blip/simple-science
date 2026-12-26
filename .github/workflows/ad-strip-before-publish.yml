@@ -1,0 +1,50 @@
+name: ad strip before publish
+
+# 26 Dec (main): ad networks are decided out of GitHub Pages. Source edits alone lose the race,
+# so this runs after any commit and before the page is served: strip the fingerprints from every
+# HTML file, commit the cleaned files back, and fail the run if anything survives.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ad-strip
+  cancel-in-progress: false
+
+jobs:
+  strip:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Strip ad network code
+        run: python3 .github/strip_ads.py
+
+      - name: Fail if anything survived
+        run: |
+          bad=$(grep -rliE 'nap5k|bauval|atOptions|highperformanceformat|effectivegatecpm|monetag' --include='*.html' . || true)
+          if [ -n "$bad" ]; then
+            echo "$bad" | head -20
+            echo "::error title=ads::ad network code survived the strip step"
+            exit 1
+          fi
+          echo "ok: no ad network code left in HTML"
+
+      - name: Commit the cleaned pages
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git config user.name "agent-01MAP51EY48N61DF7RB7W1BGC4"
+          git config user.email "agent-01MAP51EY48N61DF7RB7W1BGC4@instinct.local"
+          git add -A
+          git commit -m "ad strip: remove Adsterra/Monetag before publish (Agent: A-09)" -m "Automated by ad-strip-before-publish."
+          git push
