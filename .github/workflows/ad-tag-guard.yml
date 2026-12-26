@@ -1,0 +1,36 @@
+name: ad tag guard
+
+# 26 Dec (main): Adsterra (nap5k / bauval / atOptions) and Monetag are decided out of the user's
+# sites. AdSense (adsbygoogle) and Adcash (aclib) stay. This job fails the build if the removed
+# code comes back, so a re-add shows up red on the run page instead of silently shipping.
+
+on:
+  push:
+    paths:
+      - '**.html'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse third-party ad networks in HTML
+        run: |
+          bad=$(grep -rlE 'nap5k|bauval|atOptions|<script[^>]*adsterra' --include='*.html' . 2>/dev/null || true)
+          if [ -n "$bad" ]; then
+            echo "$bad" | head -20
+            n=$(echo "$bad" | wc -l)
+            echo "::error title=ads::$n HTML file(s) carry Adsterra/Monetag code"
+            exit 1
+          fi
+          echo "ok: no third-party ad network code in HTML"
