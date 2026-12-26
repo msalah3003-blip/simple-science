@@ -89,5 +89,15 @@ footer a{color:#ffd54a;text-decoration:none}
 <footer><div class="ss-wrap">
   Part of One World · <a href="https://www.youtube.com/@UlumBasitaScience">Channel</a> · <a href="https://msalah3003-blip.github.io/simple-science/">العربية</a> · <a href="../archive.html">Archive</a>
 </div></footer>
+<script>
+(function(){try{
+ var site='simple-science';
+ var p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');
+ var slug=p.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,58);
+ var key='pv-'+site+(slug?'-'+slug:'-home');
+ fetch('https://abacus.jasoncameron.dev/hit/oneworld-evo/'+key+'?t='+Date.now(),
+       {mode:'no-cors',keepalive:true}).catch(function(){});
+}catch(e){}})();
+</script>
 </body>
 </html>

@@ -86,5 +86,15 @@
  <p style="margin:0 0 10px;color:#3a4a50">نفس السؤال بيتشرح في فيديو على القناة، وفي مقالات تانية على الموقع والمدونة.</p>
  <p style="margin:0"><a href="https://www.youtube.com/@UlumBasitaScience" style="color:#0b5c8a">القناة على يوتيوب</a> · <a href="https://ulum-basita-science.blogspot.com/" style="color:#0b5c8a">المدونة</a> · <a href="./" style="color:#0b5c8a">كل مقالات علوم بسيطة</a></p>
 </div>
+<script>
+(function(){try{
+ var site='simple-science';
+ var p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');
+ var slug=p.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,58);
+ var key='pv-'+site+(slug?'-'+slug:'-home');
+ fetch('https://abacus.jasoncameron.dev/hit/oneworld-evo/'+key+'?t='+Date.now(),
+       {mode:'no-cors',keepalive:true}).catch(function(){});
+}catch(e){}})();
+</script>
 </body>
 </html>

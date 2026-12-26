@@ -83,5 +83,15 @@
 <p style="margin:0"><a href="https://msalah3003-blip.github.io/simple-science/archive.html" style="color:#2b4a6f">All علوم بسيطة articles</a></p>
 </div>
 <script src="/assets/search.js?v=2" defer></script>
+<script>
+(function(){try{
+ var site='simple-science';
+ var p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');
+ var slug=p.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,58);
+ var key='pv-'+site+(slug?'-'+slug:'-home');
+ fetch('https://abacus.jasoncameron.dev/hit/oneworld-evo/'+key+'?t='+Date.now(),
+       {mode:'no-cors',keepalive:true}).catch(function(){});
+}catch(e){}})();
+</script>
 </body>
 </html>

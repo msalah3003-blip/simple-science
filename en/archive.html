@@ -44,5 +44,15 @@ footer a{color:#0b5c8a}
 <footer>
 كل مقال على علوم بسيطة مبني على مصدر مذكور في آخره. الفهرس ده بيتحدّث مع كل مقال جديد.</footer>
 <script src="/assets/search.js?v=2" defer></script>
+<script>
+(function(){try{
+ var site='simple-science';
+ var p=location.pathname.replace(/index\.html$/,'').replace(/\/+$/,'');
+ var slug=p.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,58);
+ var key='pv-'+site+(slug?'-'+slug:'-home');
+ fetch('https://abacus.jasoncameron.dev/hit/oneworld-evo/'+key+'?t='+Date.now(),
+       {mode:'no-cors',keepalive:true}).catch(function(){});
+}catch(e){}})();
+</script>
 </body>
 </html>
