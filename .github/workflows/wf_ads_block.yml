@@ -1,0 +1,82 @@
+name: ads block insert
+
+# main order 26 Dec 13:07: put the full block (3 atOptions + 3 bauval + 4 nap5k) into every
+# content HTML page of this repo, then remove this workflow in the same commit.
+on:
+  push:
+    paths:
+      - '.github/workflows/wf_ads_block.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ads-block-insert
+  cancel-in-progress: false
+
+jobs:
+  insert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Insert the block before </body> on every HTML page
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          def slot(cls, key, h, w):
+              return ('<div class="ad-slot %s" data-ad-slot="%s" style="margin:18px 0;text-align:center;'
+                      'overflow:hidden;min-height:%dpx"><script>atOptions = { \'key\' : \'%s\', '
+                      '\'format\' : \'iframe\', \'height\' : %d, \'width\' : %d, \'params\' : {} };</script>'
+                      '<script data-cfasync="false" src="https://bauval.org/22/%s"></script></div>'
+                      % (cls, cls, h, key, h, w, key))
+
+          ZONES = ['12515460', '12515464', '12515465', '12515466']
+          BLOCK = (slot('a', '8ea432186d9eb9fa57b73ae557cb0fe2', 90, 728)
+                   + slot('b', '8447dd9fe112fc63f9d6cfebd56a6566', 250, 300)
+                   + slot('a', '8ea432186d9eb9fa57b73ae557cb0fe2', 90, 728)
+                   + ''.join("<script>(function(s){s.dataset.zone='%s',s.src='https://nap5k.com/tag.min.js'})"
+                             "([document.documentElement, document.body].filter(Boolean).pop()"
+                             ".appendChild(document.createElement('script')))</script>" % z for z in ZONES))
+
+          root = pathlib.Path('.')
+          done = already = no_body = 0
+          for f in sorted(root.rglob('*.html')):
+              if '.git' in f.parts:
+                  continue
+              s = f.read_text(encoding='utf-8', errors='surrogateescape')
+              if 'atOptions' in s and 'nap5k' in s:
+                  already += 1
+                  continue
+              i = s.rfind('</body>')
+              if i == -1:
+                  no_body += 1
+                  continue
+              f.write_text(s[:i] + BLOCK + s[i:], encoding='utf-8', errors='surrogateescape')
+              done += 1
+          print('inserted: %d  already: %d  no_body: %d' % (done, already, no_body))
+          PY
+
+      - name: Commit and remove this workflow
+        run: |
+          set -euo pipefail
+          git rm -q .github/workflows/wf_ads_block.yml
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing changed"; exit 0
+          fi
+          echo "html files in this commit: $(git diff --cached --name-only | grep -c '\.html$' || true)"
+          git config user.name "ads block"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -q -m "ads: full block on every content page (main order 26 Dec 13:07)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main >/dev/null 2>&1 || true
+            if git push origin HEAD:main; then echo "pushed on attempt $i"; exit 0; fi
+            sleep 8
+          done
+          echo "::error::push failed after 5 attempts"
+          exit 1
