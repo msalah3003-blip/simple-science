@@ -26,7 +26,7 @@ jobs:
 
       - name: Refuse third-party ad networks in HTML
         run: |
-          bad=$(grep -rlE 'nap5k|bauval|atOptions|<script[^>]*adsterra' --include='*.html' . 2>/dev/null || true)
+          bad=$(grep -rlE 'nap5k|bauval|atOptions|highperformanceformat|effectivegatecpm|<script[^>]*adsterra' --include='*.html' . 2>/dev/null || true)
           if [ -n "$bad" ]; then
             echo "$bad" | head -20
             n=$(echo "$bad" | wc -l)
