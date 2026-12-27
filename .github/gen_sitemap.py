@@ -43,6 +43,16 @@ def pages():
                 continue
             if any(fnmatch.fnmatch(rel, p) for p in pats):
                 continue
+            # Never ask Google to index a page that tells it not to: a noindex page, or a
+            # redirect stub that only routes to another page. Sweeping these by hand gets
+            # overwritten by the next automated rebuild (59ff0e7 vs d4ababf), so the rule
+            # lives here where the rebuild actually runs.
+            try:
+                html = open(os.path.join(dirpath, fn), encoding='utf-8', errors='replace').read()
+            except OSError:
+                continue
+            if 'noindex' in html or 'اتنقلت لمقال كامل' in html or 'This topic moved' in html:
+                continue
             url = BASE + (rel[:-len('index.html')] if rel.endswith('index.html') else rel)
             out.append(url)
     return sorted(set(out))
