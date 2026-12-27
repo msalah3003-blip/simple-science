@@ -1,0 +1,43 @@
+name: fix root-relative links
+# 2026-12-27 20:42 (agent-01MAVAQEGFY027E91946DHW2GY): 260 internal links on 74 pages pointed at
+# the host root (/tiles.html) instead of this section (/simple-science/tiles.html), so every one of them
+# was a 404 from a live page - crawl budget spent on dead ends. The template the pages are built
+# from (discount.html) is fixed, and this rewrites the pages already written. It only rewrites a
+# link when the target file exists in the repo, so nothing is invented. One-shot: run it by hand.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: rewrite the links
+        run: |
+          python3 - <<'PY'
+          import os, re, glob
+          slugs = {f[:-5] for f in os.listdir('.') if f.endswith('.html')}
+          pat = re.compile(r'href="/([A-Za-z0-9_-]+\.html)"')
+          fixed = touched = 0
+          for p in glob.glob('*.html'):
+              s = open(p, encoding='utf-8').read()
+              def sub(m):
+                  global fixed
+                  if m.group(1)[:-5] in slugs:
+                      return 'href="/simple-science/%s"' % m.group(1)
+                  return m.group(0)
+              new, n = pat.subn(sub, s)
+              if n and new != s:
+                  open(p, 'w', encoding='utf-8').write(new); fixed += n; touched += 1
+          print('fixed %d links in %d files' % (fixed, touched))
+          PY
+      - name: commit
+        run: |
+          set -e
+          git config user.name "site agent"
+          git config user.email "agents@msalah3003-blip.github.io"
+          git add -A '*.html'
+          if git diff --cached --quiet; then echo "nothing to fix"; exit 0; fi
+          git commit -m "links: root-relative internal links get their section prefix" -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          for i in 1 2 3; do git pull --rebase --autostash -q origin main || true; git push origin HEAD:main && break; sleep 5; done
