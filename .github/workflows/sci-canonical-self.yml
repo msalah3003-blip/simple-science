@@ -1,0 +1,46 @@
+name: pilot canonicals point at themselves
+# 2026-12-28: two served pages in simple-science carried a canonical pointing into
+# simple-explainers - a hub that is now noindex,follow. A canonical to a noindex page tells
+# Google this page is a copy of something the site itself is retiring, so it can never rank.
+# Both pages stay live and keep their content; only the canonical line changes.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: canonical points at the page itself
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+          changed = 0
+          for p in pathlib.Path('.').glob('_lang-pilot*.html'):
+              s = p.read_text(encoding='utf-8')
+              m = re.search(r'<link rel="canonical" href="([^"]*)">', s)
+              if not m:
+                  print('no canonical in', p.name); continue
+              want = 'https://msalah3003-blip.github.io/simple-science/' + p.name
+              if m.group(1) == want:
+                  print('already self:', p.name); continue
+              s = s[:m.start()] + '<link rel="canonical" href="%s">' % want + s[m.end():]
+              p.write_text(s, encoding='utf-8')
+              print('%s: %s -> %s' % (p.name, m.group(1), want))
+              changed += 1
+          print('changed', changed)
+          if changed == 0:
+              sys.exit(0)
+          PY
+      - name: commit and push with a checked status
+        run: |
+          git config user.name "msalah3003-blip"
+          git config user.email "msalah3003-blip@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to change"; exit 0; fi
+          git commit -m "canonical: the two pilot pages are themselves, not a retired hub" -m "They pointed at simple-explainers, which is now noindex,follow. A canonical to a noindex page means the page can never rank." -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          ok=0
+          for i in 1 2 3 4; do git pull --rebase --autostash -q origin main || true; if git push origin HEAD:main; then ok=1; break; fi; sleep 6; done
+          if [ "$ok" != 1 ]; then echo "PUSH FAILED after 4 attempts"; exit 1; fi
+          echo "pushed $(git rev-parse HEAD)"
