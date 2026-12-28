@@ -35,3 +35,7 @@ body.warm .art-head .brand{font-weight:800;font-size:1.1rem;color:#0b2b31;text-d
 .art-head .art-nav{display:flex;gap:8px;flex-wrap:wrap;background:transparent;padding:0}
 body.warm .art-head .art-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #dfe6e1;border-radius:999px;background:#fff;color:#20463b;text-decoration:none;font-size:15px}
 @media (max-width:420px){.art-head{padding:8px 14px 10px}.art-head .brand{font-size:1rem}}
+
+/* بلوك الفيديو داخل المقال: عرض كامل بنسبة 16:9 */
+.vid{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
