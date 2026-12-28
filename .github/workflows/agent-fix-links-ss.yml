@@ -1,0 +1,41 @@
+name: agent-fix-links-ss
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed 's/^          //' > /tmp/f.py <<'P'
+          import os,re
+          h='https://msalah3003-blip.github.io/simple-science/'
+          r={}
+          for f in os.listdir('.'):
+           if f.endswith('.html'):
+            s=open(f,encoding='utf-8').read()
+            if 'refresh' in s:
+             m=re.search(r'url=([^"\s>]+)',s)
+             if m: r[f]=m.group(1)
+          for f in os.listdir('.'):
+           if not f.endswith('.html') or f in r: continue
+           s=open(f,encoding='utf-8').read();o=s
+           for a,b in r.items():
+            for p in(h+a,'/simple-science/'+a): s=s.replace('href="%s"'%p,'href="%s"'%b)
+           s=s.replace(' \u00b7 \u062a\u062d\u0648\u064a\u0644','')
+           if s!=o: open(f,'w',encoding='utf-8').write(s);print('fix',f)
+          if os.environ.get('NI'):
+           for f,t in r.items():
+            s=open(f,encoding='utf-8').read()
+            if 'name="robots"' in s: continue
+            s=re.sub(r'<link rel="canonical" href="[^"]*"','<link rel="canonical" href="%s"'%t,s,1)
+            s=s.replace('</head>','<meta name="robots" content="noindex, follow">\n</head>',1)
+            open(f,'w',encoding='utf-8').write(s);print('ni',f)
+          P
+          python3 /tmp/f.py
+          git config user.name agent-bot
+          git config user.email a@users.noreply.github.com
+          git add -A
+          git diff --cached --quiet || git commit -qm "links: target the real pages" -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          git push
