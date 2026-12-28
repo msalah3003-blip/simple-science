@@ -1,0 +1,43 @@
+name: pilot pages noindex
+# 2026-12-28 (main's decision): the two _lang-pilot pages are copies of an article that lives
+# elsewhere, so they are pulled from the index instead of being declared originals. noindex
+# keeps them in the repo for reuse; deleting would close that door. They are already out of
+# the map.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  noindex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: add noindex to the pilot pages
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          n = 0
+          for p in sorted(pathlib.Path('.').glob('_lang-pilot*.html')):
+              s = p.read_text(encoding='utf-8')
+              if re.search(r'<meta[^>]+name="robots"[^>]+noindex', s, re.I):
+                  print('already noindex:', p.name); continue
+              i = s.lower().find('</head>')
+              if i == -1:
+                  print('no head:', p.name); continue
+              s = s[:i] + '<meta name="robots" content="noindex,follow">\n' + s[i:]
+              p.write_text(s, encoding='utf-8')
+              n += 1
+              print('noindex added:', p.name)
+          print('changed', n)
+          PY
+      - name: commit and push with a checked status
+        run: |
+          git config user.name "msalah3003-blip"
+          git config user.email "msalah3003-blip@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to change"; exit 0; fi
+          git commit -m "pilot pages: noindex, they are copies and stay available in the repo" -m "A copy declared self-canonical competes with the original. noindex pulls it from the results and keeps the file for reuse. They are already out of the sitemap." -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          ok=0
+          for i in 1 2 3 4; do git pull --rebase --autostash -q origin main || true; if git push origin HEAD:main; then ok=1; break; fi; sleep 6; done
+          if [ "$ok" != 1 ]; then echo "PUSH FAILED after 4 attempts"; exit 1; fi
+          echo "pushed $(git rev-parse HEAD)"
