@@ -1,0 +1,44 @@
+name: install prepared files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch, verify, write
+        run: |
+          python3 - <<'PY'
+          import hashlib, subprocess, pathlib, sys
+          FILES = [
+              ('why-ships-float.html', '1zT2eCc6a_VJVbYv5kuI9RLwqweJNtMfA',
+               '6cfac7cc6448483f6ad55d489bc31809d77109d3d1065fcb05aa57c8959f2eee'),
+              ('index.html', '1z8mBXlAFt_FyjIPXTIZqZiXiLfaWlobb',
+               '3bf1dc38765328afa585b204f107c63a962bcbde31451fb0f884c27372331f0f'),
+              ('archive.html', '1ZcbTi5LhvrdCSNS3TGAatqBHyhEm1i1x',
+               'd87d081d81f1040882da8f2a83ac7fe37dd66734b3d81068cef2fbe726fd14bd'),
+              ('sitemap.xml', '1FV90nXd5IzzDbFmySr0JCTd6Dc23rkVl',
+               'ec17de19931f9f674e45f80f2fdc083858c8d540a03cc4eef25e30ff5c497109'),
+          ]
+          for path, fid, want in FILES:
+              url = 'https://drive.google.com/uc?export=download&id=' + fid
+              data = subprocess.run(['curl', '-sL', url], capture_output=True).stdout
+              got = hashlib.sha256(data).hexdigest()
+              print(path, len(data), 'bytes', got[:16], 'OK' if got == want else 'MISMATCH')
+              if got != want:
+                  sys.exit('sha256 mismatch for ' + path)
+              pathlib.Path(path).write_bytes(data)
+          PY
+      - name: commit and push with a checked status
+        run: |
+          git config user.name "msalah3003-blip"
+          git config user.email "msalah3003-blip@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to change"; exit 0; fi
+          git commit -m "simple-science: the article the archive links to, the index, the archive and the map" -m "why-ships-float.html was 404 while the archive already linked it. The four files are installed exactly as prepared and each one is verified by sha256 before it is written." -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          ok=0
+          for i in 1 2 3 4; do git pull --rebase --autostash -q origin main || true; if git push origin HEAD:main; then ok=1; break; fi; sleep 6; done
+          if [ "$ok" != 1 ]; then echo "PUSH FAILED after 4 attempts"; exit 1; fi
+          echo "pushed $(git rev-parse HEAD)"
