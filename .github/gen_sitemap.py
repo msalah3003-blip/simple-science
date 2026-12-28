@@ -53,7 +53,11 @@ def pages():
                 continue
             if 'noindex' in html or 'اتنقلت لمقال كامل' in html or 'This topic moved' in html:
                 continue
-            url = BASE + (rel[:-len('index.html')] if rel.endswith('index.html') else rel)
+            # A page called heat-index.html is not a directory index: only strip the
+            # filename when it IS index.html or sits at the end of a directory path.
+            # Matching any name ending in "index.html" published heat- and uv- (404s).
+            is_index = rel == 'index.html' or rel.endswith('/index.html')
+            url = BASE + (rel[:-len('index.html')] if is_index else rel)
             out.append(url)
     return sorted(set(out))
 
