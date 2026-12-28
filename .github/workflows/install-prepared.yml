@@ -23,10 +23,11 @@ jobs:
                'ec17de19931f9f674e45f80f2fdc083858c8d540a03cc4eef25e30ff5c497109'),
           ]
           for path, fid, want in FILES:
-              url = 'https://drive.google.com/uc?export=download&id=' + fid
+              url = 'https://drive.usercontent.google.com/download?id=' + fid + '&export=download&confirm=t'
               data = subprocess.run(['curl', '-sL', url], capture_output=True).stdout
               got = hashlib.sha256(data).hexdigest()
               print(path, len(data), 'bytes', got[:16], 'OK' if got == want else 'MISMATCH')
+              if len(data) < 2000 or b'<html' in data[:200].lower(): print('HEAD:', data[:200])
               if got != want:
                   sys.exit('sha256 mismatch for ' + path)
               pathlib.Path(path).write_bytes(data)
