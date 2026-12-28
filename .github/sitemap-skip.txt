@@ -1,0 +1,50 @@
+# Pages deliberately kept out of sitemap.xml, one path per line.
+# Read by .github/workflows/sitemap-coverage.yml (fnmatch on the repo-relative path).
+# The generator .github/gen_sitemap.py already drops these pages, so this list keeps
+# the two scripts in step: without it every push fails the coverage check.
+#
+# 1) Video-ID redirect stubs: an old /<youtube-id>.html address that now redirects
+#    (meta refresh + canonical) to the real article. Each one carries noindex, so it
+#    must never be advertised in the sitemap. 42 files as of 2026-12-28.
+2oA9GlIkZxY.html
+5MshWrlzSQw.html
+5UHWhpNNhgo.html
+858PJYnrpXA.html
+BQd8yMs3gAI.html
+C8THMl7aQng.html
+COtL-koYGO8.html
+D7POFP4dCiQ.html
+E395sCm8Xr4.html
+EBBZF0YV6Kk.html
+FgIqkN5qbDE.html
+Mx8QyDTwKvk.html
+SZRtD3kuLLw.html
+TbCUUXOclW0.html
+WFPDHX2VJeg.html
+Xvd7iqtDTQs.html
+YDnNAbAGxnk.html
+YgVClAplbgg.html
+ZHNxKwaawWo.html
+bOJDKyNrSyc.html
+bTA2CUgoptA.html
+biu_ij4KGf4.html
+jTBjYuCRIsA.html
+lWmpfaFpDwY.html
+mUlpj-4at5Q.html
+mVBjCbAKn_8.html
+mXPetUMbyIc.html
+mZu9ogY4aRg.html
+mhZEtDnXvSI.html
+p1IuzXFHyAw.html
+px6PfZLxZnw.html
+qBCbMMaxaAI.html
+rX0yc8i_hF8.html
+rrfvqCbJS3c.html
+tA6Y2Q-Tw_A.html
+vayKBlb8A5U.html
+vfv6z9tUFHI.html
+wratzu7yroA.html
+xbkXcwJWfMQ.html
+xj7ubsyL0pM.html
+yNK4bOkXmHQ.html
+yhzsKG_Z3Pk.html
