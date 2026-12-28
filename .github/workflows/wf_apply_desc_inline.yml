@@ -1,0 +1,91 @@
+name: apply written descriptions
+
+# 2026-12-28 (agent-01MAVAQEGFY027E91946DHW2GY): apply page-specific descriptions written from
+# each page's own content. The map is embedded below so one upload carries everything. The rule is
+# exact match, not a length range: short and specific beats padded. The run reads every page back
+# and refuses to commit unless each one holds exactly what the map says.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/wf_apply_desc_inline.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-written-descriptions
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply and read back
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, re, sys
+
+          DESC = re.compile(r'(<meta[^>]+name=["\']description["\'][^>]*content=)(["\'])(.*?)\2', re.I | re.S)
+          OGD  = re.compile(r'(<meta[^>]+property=["\']og:description["\'][^>]*content=)(["\'])(.*?)\2', re.I | re.S)
+          TWD  = re.compile(r'(<meta[^>]+name=["\']twitter:description["\'][^>]*content=)(["\'])(.*?)\2', re.I | re.S)
+
+          DATA = json.loads(r"""{"sun-by-numbers.html": "الشمس مش كرة نار: عمرها ٤٫٥ مليار سنة، والمسافة ١٥٠ مليون كيلومتر، وكتلتها ٣٣٠ ألف أرض وحجمها ١٫٣ مليون، وسطها ٥٥٠٠ درجة ونواتها ١٥ مليون.", "antarctica-desert.html": "أنتاركتيكا أكثر قارة جفافًا وبرودة ورياحًا وارتفاعًا: متوسط ارتفاعها حوالي ٢٢٠٠ متر، وهي مش أرض تلج بس، هي صحرا متجمدة. الشرح بالصوت والرسم على يوتيوب.", "moon-laser-distance.html": "إزاي بنقيس بعد القمر بليزر: بعثة أبولو ١١ سابت مرايا على سطح القمر سنة ١٩٦٩، وبنبعت نبضة ضوء ونقيس زمن رجوعها لمسافة ٣٨٤ ألف كيلومتر تقريبًا.", "archive.html": "فهرس كل مقالات علوم بسيطة وحلقاتها في صفحة واحدة، بالعربي والإنجليزي، بلينكات مباشرة، وبيتحدّث مع كل صفحة جديدة تتنشر على الموقع. ابدأ من أي عنوان يفتح المقال.", "en/archive.html": "Every article on Simple Science and its episodes in one page with direct links, in English and Arabic, updated as each new page is published on the site."}""")
+
+          changed = 0
+          missing = []
+          expected = {}
+          for page, desc in DATA.items():
+              path = page + 'index.html' if page.endswith('/') else page
+              if not os.path.isfile(path):
+                  print('MISSING %s' % path)
+                  missing.append(path)
+                  continue
+              s = open(path, encoding='utf-8', errors='surrogateescape').read()
+              m = DESC.search(s)
+              if not m:
+                  print('NO-META %s' % path)
+                  missing.append(path)
+                  continue
+              out = DESC.sub(lambda x: x.group(1) + x.group(2) + desc + x.group(2), s, count=1)
+              out = OGD.sub(lambda x: x.group(1) + x.group(2) + desc + x.group(2), out, count=1)
+              out = TWD.sub(lambda x: x.group(1) + x.group(2) + desc + x.group(2), out, count=1)
+              if out != s:
+                  open(path, 'w', encoding='utf-8', errors='surrogateescape').write(out)
+                  changed += 1
+              expected[path] = desc
+
+          bad = []
+          for path, desc in expected.items():
+              m = DESC.search(open(path, encoding='utf-8', errors='surrogateescape').read())
+              if not m or m.group(3) != desc:
+                  bad.append(path)
+          print('pages: %d | changed: %d | missing: %d | not exact: %d' % (len(DATA), changed, len(missing), len(bad)))
+          for b in bad:
+              print('NOT-EXACT %s' % b)
+          if bad or missing:
+              print('refusing to commit: not every page reads back exactly what was written')
+              sys.exit(1)
+          PYEOF
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "agent-01MAVAQEGFY027E91946DHW2GY"
+          git config user.email "agent-01MAVAQEGFY027E91946DHW2GY@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "descriptions: page-specific descriptions applied" \
+                     -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; sleep 5; continue; }
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 8
+          done
+          echo "::error::push failed"
+          exit 1
