@@ -22,7 +22,7 @@ jobs:
            if not f.endswith('.html') or f in r: continue
            s=open(f,encoding='utf-8').read();o=s
            for a,b in r.items():
-            for p in(h+a,'/simple-science/'+a): s=s.replace('href="%s"'%p,'href="%s"'%b)
+            for p in(h+a,'/simple-science/'+a,a): s=s.replace('href="%s"'%p,'href="%s"'%b)
            s=s.replace(' \u00b7 \u062a\u062d\u0648\u064a\u0644','')
            if s!=o: open(f,'w',encoding='utf-8').write(s);print('fix',f)
           if os.environ.get('NI'):
