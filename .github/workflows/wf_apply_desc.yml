@@ -1,0 +1,79 @@
+name: apply written descriptions
+
+# 2026-12-28 (agent-01MAVAQEGFY027E91946DHW2GY): apply the descriptions that were written page by
+# page from each page's own content, so every served page carries a 140-160 character description
+# instead of a generic or over-long one. The map lives in .github/descriptions.json; this workflow
+# is the only thing that writes it into the HTML, so the change is one reviewable commit.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply descriptions
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+
+          # the closing quote must be the same character as the opening one: a description may
+          # contain an apostrophe ("the Sun's surface") and a looser pattern truncates there
+          DESC = re.compile(r'(<meta[^>]+name=["\']description["\'][^>]*content=)(["\'])(.*?)\2', re.I | re.S)
+          OGD = re.compile(r'(<meta[^>]+property=["\']og:description["\'][^>]*content=)(["\'])(.*?)\2', re.I | re.S)
+          TWD = re.compile(r'(<meta[^>]+name=["\']twitter:description["\'][^>]*content=)(["\'])(.*?)\2', re.I | re.S)
+
+          data = json.load(open('.github/descriptions.json', encoding='utf-8'))
+          changed = missing = failed = 0
+          before_in_range = 0
+          for page, desc in data.items():
+              path = page + 'index.html' if page.endswith('/') else page
+              if not os.path.isfile(path):
+                  print('MISSING %s' % page)
+                  missing += 1
+                  continue
+              s = open(path, encoding='utf-8', errors='surrogateescape').read()
+              m = DESC.search(s)
+              if m and 140 <= len(m.group(3)) <= 160:
+                  before_in_range += 1
+              if not m:
+                  print('NO-META %s' % page)
+                  failed += 1
+                  continue
+              out = DESC.sub(lambda x: x.group(1) + x.group(2) + desc + x.group(2), s, count=1)
+              out = OGD.sub(lambda x: x.group(1) + x.group(2) + desc + x.group(2), out, count=1)
+              out = TWD.sub(lambda x: x.group(1) + x.group(2) + desc + x.group(2), out, count=1)
+              if out != s:
+                  open(path, 'w', encoding='utf-8', errors='surrogateescape').write(out)
+                  changed += 1
+          # measure the result, not the intent
+          after = 0
+          for page, desc in data.items():
+              path = page + 'index.html' if page.endswith('/') else page
+              if not os.path.isfile(path):
+                  continue
+              m = DESC.search(open(path, encoding='utf-8', errors='surrogateescape').read())
+              if m and 140 <= len(m.group(3)) <= 160:
+                  after += 1
+          print('pages: %d | in range before: %d | after: %d | changed: %d | missing: %d | no-meta: %d'
+                % (len(data), before_in_range, after, changed, missing, failed))
+          if after != len(data) - missing:
+              print('not every page landed in range - stopping before the commit')
+              sys.exit(1)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "agent-01MAVAQEGFY027E91946DHW2GY"
+          git config user.email "agent-01MAVAQEGFY027E91946DHW2GY@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "descriptions: page-specific 140-160 character descriptions for every served page" \
+                     -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          git push
