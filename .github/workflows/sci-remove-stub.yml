@@ -1,1 +1,30 @@
-
+name: remove the nested stub
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: delete the directory the editor created
+        run: |
+          if [ -d why-ships-float.html ]; then
+            find why-ships-float.html -type f | head -5
+            rm -rf why-ships-float.html
+            echo "removed"
+          else
+            echo "no nested directory"
+          fi
+      - name: commit and push with a checked status
+        run: |
+          git config user.name "msalah3003-blip"
+          git config user.email "msalah3003-blip@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to change"; exit 0; fi
+          git commit -m "remove the nested stub the web editor created instead of the page" -m "why-ships-float.html became a directory holding a 74-byte file, so the URL 301s to why-ships-float.html/ and then 404s." -m "Agent: agent-01MAVAQEGFY027E91946DHW2GY"
+          ok=0
+          for i in 1 2 3 4; do git pull --rebase --autostash -q origin main || true; if git push origin HEAD:main; then ok=1; break; fi; sleep 6; done
+          if [ "$ok" != 1 ]; then echo "PUSH FAILED after 4 attempts"; exit 1; fi
+          echo "pushed $(git rev-parse HEAD)"
